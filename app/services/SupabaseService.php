@@ -170,21 +170,4 @@ class SupabaseService
             $dados
         );
     }
-
-    public function delete(
-        string $tabela,
-        array $filtros
-    ): array {
-        if (!$filtros) {
-            throw new InvalidArgumentException(
-                'Informe um filtro para excluir.'
-            );
-        }
-
-        return $this->request(
-            'DELETE',
-            '/rest/v1/' . $tabela,
-            $filtros
-        );
-    }
 }

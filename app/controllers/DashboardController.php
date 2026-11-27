@@ -18,15 +18,11 @@ class DashboardController
         );
         $email = htmlspecialchars(AuthSession::email(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
-        $pagina = $_GET['rota'] ?? 'visao-geral';
+        $pagina = $_GET['rota'];
         $titulos = ['visao-geral' => 'Visão geral', 'extrato' => 'Extrato', 'contas' => 'Contas', 'conta' => 'Detalhes da conta', 'dashboard' => 'Dashboard'];
-        $pagina = isset($titulos[$pagina]) ? $pagina : 'visao-geral';
         $titulo = $titulos[$pagina];
 
-        if (empty($_SESSION['csrf_token'])) {
-            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-        }
-
+        AuthSession::prepararCsrf();
         require __DIR__ . '/../views/dashboard/index.php';
     }
 }

@@ -11,7 +11,7 @@ class RecuperacaoSenhaController
 
     public function solicitar(): void
     {
-        if (!$this->tokenValido()) {
+        if (!AuthSession::csrfValido($_POST['csrf_token'] ?? null)) {
             $this->mostrarFormulario(false, 'Atualize a página e tente novamente.', false, 403);
             return;
         }
@@ -81,7 +81,7 @@ class RecuperacaoSenhaController
     {
         $recuperacao = $this->recuperacaoAtiva();
         $id = $_POST['recuperacao'] ?? '';
-        if (!$this->tokenValido() || !is_string($id) || !$recuperacao || !hash_equals($recuperacao['id'], $id)) {
+        if (!AuthSession::csrfValido($_POST['csrf_token'] ?? null) || !is_string($id) || !$recuperacao || !hash_equals($recuperacao['id'], $id)) {
             $this->mostrarFormulario(true, 'Abra novamente o link de recuperação e tente outra vez.', false, 403);
             return;
         }
@@ -162,19 +162,12 @@ class RecuperacaoSenhaController
         return $recuperacao;
     }
 
-    private function tokenValido(): bool
-    {
-        $token = $_POST['csrf_token'] ?? null;
-        $tokenSessao = $_SESSION['csrf_token'] ?? '';
-        return is_string($token) && $tokenSessao !== '' && hash_equals($tokenSessao, $token);
-    }
-
     private function mostrarFormulario(bool $redefinir, string $erro = '', bool $enviado = false, int $status = 200): void
     {
         header('Cache-Control: no-store');
         header('Referrer-Policy: no-referrer');
         http_response_code($status);
-        $_SESSION['csrf_token'] ??= bin2hex(random_bytes(32));
+        AuthSession::prepararCsrf();
         $recuperacao = $redefinir ? $this->recuperacaoAtiva() : null;
         require __DIR__ . '/../views/auth/recuperacao.php';
     }

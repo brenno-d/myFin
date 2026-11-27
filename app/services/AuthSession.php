@@ -12,7 +12,19 @@ class AuthSession
         $_SESSION['supabase_access_token'] = $dados['access_token'];
         $_SESSION['supabase_refresh_token'] = $dados['refresh_token'];
         $_SESSION['supabase_expires_at'] = time() + (int) $dados['expires_in'];
-        $_SESSION['autenticado'] = true;
+    }
+
+    public static function prepararCsrf(): void
+    {
+        if (empty($_SESSION['csrf_token'])) {
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        }
+    }
+
+    public static function csrfValido(mixed $token): bool
+    {
+        $tokenSessao = $_SESSION['csrf_token'] ?? '';
+        return is_string($token) && $tokenSessao !== '' && hash_equals($tokenSessao, $token);
     }
 
     public static function autenticado(): bool
@@ -134,7 +146,6 @@ class AuthSession
             $_SESSION['usuario_id'],
             $_SESSION['usuario_nome'],
             $_SESSION['usuario_email'],
-            $_SESSION['autenticado'],
             $_SESSION['supabase_user_id'],
             $_SESSION['supabase_access_token'],
             $_SESSION['supabase_refresh_token'],

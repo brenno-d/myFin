@@ -10,12 +10,8 @@ class PainelWeb
         $painel['pendencias_fixas'] = self::pendenciasFixas($fixas, $painel['saidas']);
         $painel['resumo'] = self::resumo($painel, $fuso);
         $painel['metas'] = self::metasComGastos($painel, $fuso);
-        $painel['estatisticas'] = [
-            'fixas' => $fixas,
-            'total_fixas' => array_sum(array_map(fn ($fixa) => self::centavos($fixa['vl_saida_fixa']), $fixas)),
-            'categorias' => self::gastosPorCategoria($fixas),
-            'historico' => self::historicoMensal($painel, $mes, $fuso),
-        ];
+        $painel['estatisticas'] = self::estatisticasFixas($fixas);
+        $painel['estatisticas']['historico'] = self::historicoMensal($painel, $mes, $fuso);
         $painel['contas_web'] = self::prepararContas($painel);
         return $painel;
     }
@@ -81,16 +77,14 @@ class PainelWeb
                 $realizado['saida'] += $valor;
             }
         }
-        foreach (array_merge($painel['pendentes'], $painel['pendencias_fixas']) as $pendente) {
-            if (!empty($pendente['fixa'])) {
-                $projetado['saida'] += self::centavos($pendente['vl_saida']);
-            }
+        foreach ($painel['pendencias_fixas'] as $pendente) {
+            $projetado['saida'] += self::centavos($pendente['vl_saida']);
         }
 
         return ['realizado' => $realizado, 'projetado' => $projetado];
     }
 
-    private static function gastosPorCategoria(array $fixas): array
+    private static function estatisticasFixas(array $fixas): array
     {
         $totais = [];
         foreach ($fixas as $fixa) {
@@ -103,7 +97,11 @@ class PainelWeb
         foreach ($totais as $id => $total) {
             $categorias[] = [$id, $total];
         }
-        return $categorias;
+        return [
+            'fixas' => $fixas,
+            'total_fixas' => array_sum($totais),
+            'categorias' => $categorias,
+        ];
     }
 
     private static function metasComGastos(array $painel, DateTimeZone $fuso): array
@@ -117,8 +115,8 @@ class PainelWeb
         }
 
         $metas = $painel['metas'];
-        foreach ($metas as &$meta) {
-            $meta['gasto_centavos'] = $gastos[$meta['cd_meta_gasto']] ?? 0;
+        foreach ($metas as $indice => $meta) {
+            $metas[$indice]['gasto_centavos'] = $gastos[$meta['cd_meta_gasto']] ?? 0;
         }
         return $metas;
     }
@@ -153,8 +151,8 @@ class PainelWeb
 
     private static function dia(?string $data, DateTimeZone $fuso): string
     {
-        if (!$data || strlen($data) === 10) {
-            return $data ?? '';
+        if (!$data) {
+            return '';
         }
         return (new DateTimeImmutable($data, $fuso))->setTimezone($fuso)->format('Y-m-d');
     }

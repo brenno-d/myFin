@@ -55,9 +55,7 @@ class AuthController
 
     public function desconectar(): void
     {
-        $token = $_POST['csrf_token'] ?? null;
-        $tokenSessao = $_SESSION['csrf_token'] ?? '';
-        if (!is_string($token) || $tokenSessao === '' || !hash_equals($tokenSessao, $token)) {
+        if (!AuthSession::csrfValido($_POST['csrf_token'] ?? null)) {
             $this->responder(403, ['erro' => 'Token de segurança inválido.']);
         }
 
@@ -73,10 +71,7 @@ class AuthController
             exit;
         }
 
-        if (empty($_SESSION['csrf_token'])) {
-            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-        }
-
+        AuthSession::prepararCsrf();
         require __DIR__ . '/../views/auth/' . $tela . '.php';
     }
 
@@ -85,15 +80,10 @@ class AuthController
         $dados = $this->lerDados();
 
         $email = $dados['email'] ?? '';
+        $email = is_string($email) ? strtolower(trim($email)) : '';
         $senha = $dados['senha'] ?? '';
 
-        if (!is_string($email) || !is_string($senha)) {
-            $this->responder(400, ['erro' => 'Email ou senha inválidos']);
-        }
-
-        $email = strtolower(trim($email));
-
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $senha === '') {
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || !is_string($senha) || $senha === '') {
             $this->responder(400, ['erro' => 'Email ou senha inválidos']);
         }
 
@@ -201,13 +191,8 @@ class AuthController
     {
         $dados = $this->lerDados();
 
-        $email = $dados['email'] ?? null;
-
-        if (!is_string($email)) {
-            $this->responder(400, ['erro' => 'Informe um email válido.']);
-        }
-
-        $email = strtolower(trim($email));
+        $email = $dados['email'] ?? '';
+        $email = is_string($email) ? strtolower(trim($email)) : '';
 
         if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 180) {
             $this->responder(400, ['erro' => 'Informe um email válido.']);
@@ -234,14 +219,7 @@ class AuthController
 
     private function lerDados(): array
     {
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            header('Allow: POST');
-            $this->responder(405, ['erro' => 'Método não permitido.']);
-        }
-
-        $csrf = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
-
-        if (!$this->mobile && (empty($_SESSION['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $csrf))) {
+        if (!$this->mobile && !AuthSession::csrfValido($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) {
             $this->responder(403, ['erro' => 'Token de segurança inválido.']);
         }
 

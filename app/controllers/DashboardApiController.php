@@ -48,8 +48,7 @@ class DashboardApiController
                 }
                 $this->responder(200, $painel);
             }
-            $csrf = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
-            if (!$mobile && (empty($_SESSION['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $csrf))) {
+            if (!$mobile && !AuthSession::csrfValido($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) {
                 $this->responder(403, ['erro' => 'Token de segurança inválido. Atualize a página.']);
             }
             $dados = json_decode(file_get_contents('php://input'), true);
@@ -156,7 +155,7 @@ class DashboardApiController
         if ($acao === 'pix') {
             $tipo = $dados['tipo'] ?? '';
             $chave = $this->texto($dados, 'chave', 180);
-            $valida = is_string($tipo) && match ($tipo) {
+            $valida = match ($tipo) {
                 'email' => (bool) filter_var($chave, FILTER_VALIDATE_EMAIL),
                 'telefone' => (bool) preg_match('/^\+?[1-9][0-9]{9,14}$/D', $chave),
                 'cpf' => $this->documentoValido($chave, false),

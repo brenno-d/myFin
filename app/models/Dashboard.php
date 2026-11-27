@@ -83,16 +83,8 @@ class Dashboard
         });
 
         $metasDisponiveis = true;
-        try {
-            $filtroMetas = $mobile ? ['dt_mes_referencia' => 'eq.' . $inicio] : [];
-            $metasLancamento = $this->listar('tb_metas_gastos', $filtroMetas, 'cd_meta_gasto', true);
-        } catch (RuntimeException $erro) {
-            if ($erro->getCode() !== 404) {
-                throw $erro;
-            }
-            $metasLancamento = [];
-            $metasDisponiveis = false;
-        }
+        $filtroMetas = $mobile ? ['dt_mes_referencia' => 'eq.' . $inicio] : [];
+        $metasLancamento = $this->opcional('tb_metas_gastos', 'cd_meta_gasto', $metasDisponiveis, $filtroMetas);
         $metas = $mobile ? $metasLancamento : array_values(array_filter(
             $metasLancamento,
             static fn (array $meta): bool => $meta['dt_mes_referencia'] === $inicio
@@ -198,10 +190,9 @@ class Dashboard
             $this->gravarMobile($tabela, $linhas);
             return;
         }
-        foreach ($linhas as &$linha) {
-            $linha['id_usuario'] = $this->usuario;
+        foreach (array_keys($linhas) as $indice) {
+            $linhas[$indice]['id_usuario'] = $this->usuario;
         }
-        unset($linha);
         // O PostgREST insere o lote inteiro em uma única transação.
         $this->verificar($this->supabase->insert($tabela, $linhas));
     }
