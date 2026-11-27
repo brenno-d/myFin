@@ -1,0 +1,12 @@
+.cadastro-titulo {
+    color: var(--roxo-escuro);
+    font-size: 24px;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+.cadastro-subtitulo {
+    color: #777;
+    font-size: 14px;
+    margin-bottom: 24px;
+}
